@@ -1477,4 +1477,12 @@ return [
     'next_release' => 'Bientôt',
     'feature_delivery_system' => 'Système de livraison et suivi en ligne',
     'feature_delivery_desc' => 'Un système intégré reliant le commerçant, le livreur et le client avec suivi des commandes en temps réel.',
+
+    // Demo & Feedback
+    'demo_mode_active' => 'Mode Démo Actif',
+    'demo_mode_desc' => 'Vous utilisez la version de démonstration. Certaines fonctionnalités peuvent être restreintes ou indisponibles.',
+    'demo_mode_restriction' => 'Cette fonctionnalité n\'est pas disponible en mode démonstration.',
+    'feedback_widget_title' => 'Vos commentaires nous intéressent',
+    'feedback_widget_desc' => 'Aidez-nous à améliorer le système en partageant vos commentaires ou suggestions.',
+    'feedback_widget_btn' => 'Envoyer des commentaires',
 ];

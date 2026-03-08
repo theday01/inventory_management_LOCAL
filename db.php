@@ -1,6 +1,6 @@
 <?php
 // Database connection details
-$servername = "127.0.0.1";
+$servername = "localhost";
 $username = "root";
 $password = "";
 $dbname = "smart_shop";
