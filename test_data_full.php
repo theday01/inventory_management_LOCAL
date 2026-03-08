@@ -22,6 +22,22 @@ function getRandomPhone() {
     return '06' . rand(10000000, 99999999);
 }
 
+function getRandomEmail($name) {
+    $latin_names = ['mohamed', 'ahmed', 'fatima', 'khadija', 'youssef', 'omar', 'ali', 'sara', 'meryem', 'hassan', 'ibrahim', 'zainab', 'houda', 'karim', 'layla'];
+    $latin_last = ['alaoui', 'idrissi', 'tazi', 'fassi', 'mansouri', 'bensouda', 'amraoui', 'nassiri', 'rahmani', 'daoudi'];
+    return $latin_names[array_rand($latin_names)] . '.' . $latin_last[array_rand($latin_last)] . rand(10, 99) . '@example.com';
+}
+
+function getRandomAddress() {
+    $streets = ['شارع محمد الخامس', 'شارع الحسن الثاني', 'حي الرياض', 'حي السلام', 'شارع الجيش الملكي', 'حي المنصور', 'زنقة فاس', 'حي الوفاء'];
+    return $streets[array_rand($streets)] . ' رقم ' . rand(1, 100);
+}
+
+function getRandomCity() {
+    $cities = ['الدار البيضاء', 'الرباط', 'مراكش', 'طنجة', 'فاس', 'أكادير', 'مكناس', 'وجدة', 'القنيطرة', 'تطوان'];
+    return $cities[array_rand($cities)];
+}
+
 function getCategories($conn) {
     $cats = [];
     $result = $conn->query("SELECT id FROM categories");
@@ -31,7 +47,7 @@ function getCategories($conn) {
 
 function getProducts($conn) {
     $prods = [];
-    $result = $conn->query("SELECT id, price, cost_price, quantity, name FROM products");
+    $result = $conn->query("SELECT id, price, cost_price, quantity, name, category_id, barcode, image, created_at FROM products");
     while($row = $result->fetch_assoc()) $prods[] = $row;
     return $prods;
 }
@@ -92,6 +108,19 @@ if (count($products) < $PRODUCTS_COUNT) {
     $products = getProducts($conn);
 }
 
+// Ensure Removed Products exist
+$checkRemoved = $conn->query("SELECT id FROM removed_products LIMIT 1");
+if ($checkRemoved->num_rows == 0) {
+    echo "Creating Removed Products...<br>";
+    for ($i = 0; $i < 5; $i++) {
+        $p = $products[array_rand($products)];
+        $removedAt = date('Y-m-d H:i:s', strtotime("-" . rand(1, 20) . " days"));
+        $stmt = $conn->prepare("INSERT INTO removed_products (id, name, price, quantity, category_id, barcode, image, created_at, removed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("isdiissss", $p['id'], $p['name'], $p['price'], $p['quantity'], $p['category_id'], $p['barcode'], $p['image'], $p['created_at'], $removedAt);
+        $stmt->execute();
+    }
+}
+
 // 3. Ensure Customers Exist
 $customers = getCustomers($conn);
 if (count($customers) < $CUSTOMERS_COUNT) {
@@ -99,11 +128,30 @@ if (count($customers) < $CUSTOMERS_COUNT) {
     for ($i = 0; $i < $CUSTOMERS_COUNT; $i++) {
         $name = getRandomName();
         $phone = getRandomPhone();
-        $stmt = $conn->prepare("INSERT INTO customers (name, phone) VALUES (?, ?)");
-        $stmt->bind_param("ss", $name, $phone);
+        $email = getRandomEmail($name);
+        $address = getRandomAddress();
+        $city = getRandomCity();
+        $stmt = $conn->prepare("INSERT INTO customers (name, phone, email, address, city) VALUES (?, ?, ?, ?, ?)");
+        $stmt->bind_param("sssss", $name, $phone, $email, $address, $city);
         $stmt->execute();
     }
     $customers = getCustomers($conn);
+}
+
+// Ensure Notifications exist
+$checkNotifs = $conn->query("SELECT id FROM notifications LIMIT 1");
+if ($checkNotifs->num_rows == 0) {
+    echo "Creating Notifications...<br>";
+    $types = ['low_stock', 'new_sale', 'business_day_start', 'business_day_end', 'product_delete', 'refund'];
+    for ($i = 0; $i < 10; $i++) {
+        $type = $types[array_rand($types)];
+        $msg = "رسالة تجريبية " . ($i + 1);
+        $status = rand(0, 1) ? 'unread' : 'read';
+        $createdAt = date('Y-m-d H:i:s', strtotime("-" . rand(1, 30) . " days"));
+        $stmt = $conn->prepare("INSERT INTO notifications (message, type, status, created_at) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param("ssss", $msg, $type, $status, $createdAt);
+        $stmt->execute();
+    }
 }
 
 // 4. Simulate Activity
@@ -165,8 +213,30 @@ while ($currentDate <= $endDate) {
         $holidayName = $isHoliday ? $isHoliday : null;
         $isHolidayFlag = $isHoliday ? 1 : 0;
         
-        $stmt = $conn->prepare("INSERT INTO invoices (customer_id, total, created_at, is_holiday, holiday_name, payment_method, amount_received, change_due) VALUES (?, ?, ?, ?, ?, 'cash', ?, 0)");
-        $stmt->bind_param("idsssd", $customerId, $invoiceTotal, $invTime, $isHolidayFlag, $holidayName, $invoiceTotal);
+        $paymentMethod = 'cash';
+        $paymentStatus = 'paid';
+        $paidAmount = $invoiceTotal;
+        $amountReceived = $invoiceTotal;
+        $changeDue = 0;
+
+        if ($customerId && rand(1, 100) <= 30) { // 30% chance of credit if customer exists
+            $paymentMethod = 'credit';
+            if (rand(0, 1)) {
+                $paymentStatus = 'unpaid';
+                $paidAmount = 0;
+                $amountReceived = 0;
+            } else {
+                $paymentStatus = 'partial';
+                $paidAmount = round($invoiceTotal * rand(10, 50) / 100, 2);
+                $amountReceived = $paidAmount;
+            }
+            // Update customer balance
+            $unpaid = $invoiceTotal - $paidAmount;
+            $conn->query("UPDATE customers SET balance = balance + $unpaid WHERE id = $customerId");
+        }
+
+        $stmt = $conn->prepare("INSERT INTO invoices (customer_id, total, created_at, is_holiday, holiday_name, payment_method, amount_received, change_due, payment_status, paid_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("idssssddsd", $customerId, $invoiceTotal, $invTime, $isHolidayFlag, $holidayName, $paymentMethod, $amountReceived, $changeDue, $paymentStatus, $paidAmount);
         $stmt->execute();
         $invoiceId = $stmt->insert_id;
         
@@ -182,7 +252,7 @@ while ($currentDate <= $endDate) {
             $conn->query("UPDATE products SET quantity = quantity - $q WHERE id = " . $p['id']);
         }
         
-        $totalSales += $invoiceTotal;
+        $totalSales += $paidAmount;
         
         // Chance of Refund (5%)
         if (rand(1, 100) <= 5) {
@@ -224,6 +294,27 @@ while ($currentDate <= $endDate) {
         }
     }
     
+    // Debt Repayments simulation (random chance per day)
+    if (rand(1, 100) <= 20) {
+        $debtors = [];
+        $res = $conn->query("SELECT id, balance FROM customers WHERE balance > 0");
+        while($row = $res->fetch_assoc()) $debtors[] = $row;
+        
+        if (!empty($debtors)) {
+            $debtor = $debtors[array_rand($debtors)];
+            $payAmount = round($debtor['balance'] * rand(20, 100) / 100, 2);
+            $payTime = $currentDate . ' ' . rand(10, 18) . ':' . rand(10, 59) . ':00';
+            
+            $stmtPay = $conn->prepare("INSERT INTO payments (customer_id, amount, payment_date, notes) VALUES (?, ?, ?, 'دفعة تجريبية')");
+            $stmtPay->bind_param("ids", $debtor['id'], $payAmount, $payTime);
+            $stmtPay->execute();
+            
+            $conn->query("UPDATE customers SET balance = balance - $payAmount WHERE id = " . $debtor['id']);
+            $totalSales += $payAmount;
+            echo " (Repayment: $payAmount)";
+        }
+    }
+
     // Close Business Day
     $closingBalance = $openingBalance + $totalSales - $totalRefunds - $drawerExpenses;
     $endTime = $currentDate . ' 21:00:00';
