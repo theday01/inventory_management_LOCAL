@@ -8,8 +8,7 @@ node_modules/
 *.txt
 *.sql
 *.pdf
-*.json 
-*.md
+*.json
 
 add_test_data.php
 add_test_invoices.php
