@@ -1,0 +1,218 @@
+# ============================================================
+#  .htaccess - Hardened Security Configuration
+#  Generated for PHP POS/Business Management Project
+# ============================================================
+
+
+# -------------------------------------------------------
+# 1. BASIC OPTIONS
+# -------------------------------------------------------
+
+# Disable directory listing
+Options -Indexes -ExecCGI
+
+# Follow symlinks (required for mod_rewrite)
+Options +FollowSymLinks
+
+# Enable PHP execution
+AddHandler application/x-httpd-php .php
+
+# Default charset
+AddDefaultCharset UTF-8
+
+
+# -------------------------------------------------------
+# 2. PROTECT CRITICAL PHP FILES FROM DIRECT ACCESS
+# -------------------------------------------------------
+
+# Database connection — never expose directly
+<Files "db.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Session handling
+<Files "session.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Installation script — block after setup is done
+<Files "install.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Test/seed data — never expose in production
+<Files "test_data_full.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Version info leakage
+<Files "version.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# License file
+<Files "license.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+
+# -------------------------------------------------------
+# 3. BLOCK SENSITIVE FILE TYPES
+# -------------------------------------------------------
+
+<FilesMatch "\.(sql|log|env|ini|bak|backup|sh|bash|old|tmp|swp|dist|config|lock|md|yaml|yml|pem|key|crt|cert)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Block hidden/dot files (e.g. .git, .env, .DS_Store)
+<FilesMatch "^\.">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Except allow this .htaccess itself to be read by Apache
+<Files ".htaccess">
+    Order allow,deny
+    Deny from all
+</Files>
+
+
+# -------------------------------------------------------
+# 4. BLOCK ACCESS TO SENSITIVE DIRECTORIES
+# -------------------------------------------------------
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to lang/ folder (server-side language files only)
+    RewriteRule ^lang/.*$ - [F,L]
+
+    # NOTE: src/ is intentionally NOT blocked — it contains CSS/JS/fonts
+    # needed by the browser. Only directory listing is disabled (Options -Indexes above).
+
+    # Block direct access to any PHP files inside src/ if they exist
+    RewriteRule ^src/.*\.php$ - [F,L]
+</IfModule>
+
+
+# -------------------------------------------------------
+# 5. SECURITY HEADERS
+# -------------------------------------------------------
+
+<IfModule mod_headers.c>
+    # Prevent MIME-type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+
+    # Prevent Clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+
+    # Enable XSS protection (legacy browsers)
+    Header always set X-XSS-Protection "1; mode=block"
+
+    # Control referrer info
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Remove server signature
+    Header unset Server
+    Header unset X-Powered-By
+
+    # Content Security Policy — معطّل مؤقتاً لأن تفعيله يحتاج معرفة جميع المصادر الخارجية
+    # (CDNs, Google Fonts, Bootstrap, jQuery, إلخ)
+    # Header always set Content-Security-Policy "..."
+
+    # HSTS — enable ONLY if your site uses HTTPS
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+</IfModule>
+
+
+# -------------------------------------------------------
+# 6. HIDE SERVER SIGNATURE & PHP VERSION
+# -------------------------------------------------------
+
+# Suppress Apache version in error pages
+ServerSignature Off
+
+<IfModule mod_php.c>
+    php_flag expose_php Off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag expose_php Off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag expose_php Off
+</IfModule>
+
+
+# -------------------------------------------------------
+# 7. BLOCK COMMON ATTACK PATTERNS
+# -------------------------------------------------------
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block SQL injection attempts in query strings
+    RewriteCond %{QUERY_STRING} (union|select|insert|drop|update|delete|benchmark|sleep|load_file|outfile) [NC]
+    RewriteRule .* - [F,L]
+
+    # Block XSS attempts
+    RewriteCond %{QUERY_STRING} (<|%3C).*script.*(>|%3E) [NC]
+    RewriteRule .* - [F,L]
+
+    # Block path traversal
+    RewriteCond %{QUERY_STRING} \.\.\/ [NC]
+    RewriteRule .* - [F,L]
+
+    # Block null bytes
+    RewriteCond %{QUERY_STRING} \0 [NC]
+    RewriteRule .* - [F,L]
+
+    # Block base64 encoded exploits in query strings
+    RewriteCond %{QUERY_STRING} base64_encode\( [NC]
+    RewriteRule .* - [F,L]
+</IfModule>
+
+
+# -------------------------------------------------------
+# 8. LIMIT REQUEST SIZE (protect against large payload attacks)
+# -------------------------------------------------------
+
+# Max upload size: 20MB — adjust to your needs
+<IfModule mod_php.c>
+    php_value upload_max_filesize 20M
+    php_value post_max_size 22M
+</IfModule>
+
+
+# -------------------------------------------------------
+# 9. DISABLE DANGEROUS HTTP METHODS
+# -------------------------------------------------------
+
+<LimitExcept GET POST>
+    Order allow,deny
+    Deny from all
+</LimitExcept>
+
+
+# -------------------------------------------------------
+# 10. RATE LIMITING (basic — requires mod_evasive or similar)
+# -------------------------------------------------------
+# If your host supports mod_evasive, configure it separately.
+# This section is a placeholder reminder.
+
+
+# -------------------------------------------------------
+# 11. CUSTOM ERROR PAGES (optional — prevents info leakage)
+# -------------------------------------------------------
+
+# ErrorDocument 400 /index.php
+# ErrorDocument 401 /index.php
+# ErrorDocument 403 /index.php
+# ErrorDocument 404 /index.php
+# ErrorDocument 500 /index.php
