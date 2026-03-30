@@ -31,12 +31,6 @@ if (!isset($shopName)) {
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto py-6 px-4">
         <div class="space-y-2">
-            <a href="reports.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'reports.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">bar_chart</span>
-                <span class="font-bold"><?php echo __('dashboard'); ?></span>
-            </a>
-
             <a href="pos.php"
                 class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'pos.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
                 <span class="material-icons-round text-xl">point_of_sale</span>
@@ -48,20 +42,6 @@ if (!isset($shopName)) {
                 <span class="material-icons-round text-xl">receipt_long</span>
                 <span class="font-bold"><?php echo __('invoices'); ?></span>
             </a>
-
-            <a href="refunds.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'refunds.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">assignment_return</span>
-                <span class="font-bold"><?php echo __('refunds'); ?></span>
-            </a>
-
-            <?php if ($_SESSION['role'] === 'admin'): ?>
-            <a href="expenses.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'expenses.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">payments</span>
-                <span class="font-bold"><?php echo __('expenses'); ?></span>
-            </a>
-            <?php endif; ?>
             
             <a href="products.php"
                 class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'products.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
@@ -69,53 +49,8 @@ if (!isset($shopName)) {
                 <span class="font-bold"><?php echo __('products_management'); ?></span>
             </a>
 
-
-            <a href="customers.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'customers.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">people</span>
-                <span class="font-bold"><?php echo __('customers'); ?></span>
-            </a>
-
-            <a href="credits.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'credits.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">credit_score</span>
-                <span class="font-bold"><?php echo __('credits_page_title'); ?></span>
-            </a>
-            
-            <div class="my-2 mx-4 border-t border-white/10 dark:border-white/10 border-gray-200"></div>
-
-            <a href="removed_products.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'removed_products.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">auto_delete</span>
-                <span class="font-bold"><?php echo __('deleted_products'); ?></span>
-            </a>
-            
-            <a href="zakat_calculator.php"
-                class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'zakat_calculator.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-                <span class="material-icons-round text-xl">mosque</span>
-                <span class="font-bold"><?php echo __('zakat_calculator'); ?></span>
-            </a>
-
         </div>
     </nav>
-
-    <!-- Secondary Navigation -->
-    <div class="px-4 py-2 space-y-2 border-t border-white/5 dark:border-white/5 border-gray-200">
-        <a href="notifications.php" class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'notifications.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-            <div class="flex items-center gap-3">
-                <span class="material-icons-round text-xl">notifications</span>
-                <span class="font-bold"><?php echo __('notifications'); ?></span>
-            </div>
-            <span id="notification-count" class="px-2 py-0.5 text-xs font-bold text-white bg-green-500 rounded-full" style="display: none;">0</span>
-        </a>
-
-        <a href="settings.php"
-            class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all group <?php echo ($current_page == 'settings.php') ? 'bg-primary/10 text-primary' : 'text-gray-400 dark:text-gray-400 text-gray-700 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-gray-100'; ?>">
-            <span class="material-icons-round text-xl">settings</span>
-            <span class="font-bold"><?php echo __('settings'); ?></span>
-        </a>
-
-    </div>
 
     <!-- User Profile -->
     <div class="p-4 border-t border-white/5 dark:border-white/5 border-gray-200">

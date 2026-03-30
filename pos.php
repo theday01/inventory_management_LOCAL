@@ -839,7 +839,7 @@ html:not(.dark) .text-red-500 {
                 <span class="material-icons-round text-sm">flag</span>
                 <span><?php echo __('start_business_day_btn'); ?></span>
             </button>
-            <p class="text-xs text-yellow-400/80"><a href="reports.php" class="underline hover:text-yellow-300"><?php echo __('go_to_reports'); ?></a></p>
+            <p class="text-xs text-yellow-400/80"></p>
         </div>
     </div>
     <div id="holiday-notification" class="hidden bg-blue-500/10 text-blue-400 p-4 text-center border-b border-blue-500/20 shrink-0">
@@ -1004,15 +1004,6 @@ html:not(.dark) .text-red-500 {
 
         <header class="bg-dark-surface/50 backdrop-blur-md border-b border-white/5 flex flex-col md:flex-row items-stretch md:items-center justify-between p-4 md:px-6 z-10 shrink-0 gap-3 md:gap-0">
             <div class="flex items-center gap-3 flex-1">
-                <a href="reports.php" class="hidden md:flex p-2 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-colors" title="<?php echo __('reports'); ?>">
-                    <span class="material-icons-round">arrow_forward</span>
-                </a>
-                
-                <!-- Mobile Only Menu Button -->
-                <a href="reports.php" class="md:hidden p-2.5 text-gray-400 bg-white/5 rounded-xl">
-                     <span class="material-icons-round">arrow_forward</span>
-                </a>
-
                 <button id="open-customer-screen-btn" class="hidden md:block p-2 text-primary hover:text-white bg-primary/10 hover:bg-primary rounded-xl transition-colors" title="<?php echo __('open_customer_screen') ?? 'شاشة العميل'; ?>">
                     <span class="material-icons-round">dvr</span>
                 </button>
@@ -1027,6 +1018,7 @@ html:not(.dark) .text-red-500 {
             </div>
 
             <div class="flex items-center gap-3 overflow-x-auto pb-1 md:pb-0 hide-scrollbar">
+                <div id="business-day-controls" class="shrink-0"></div>
                 <div class="relative min-w-[140px] md:min-w-[200px] w-full md:w-auto">
                     <select id="category-filter" class="w-full appearance-none bg-dark/50 border border-white/10 text-white text-start pr-4 pl-8 py-2.5 md:py-2 rounded-xl text-sm focus:outline-none focus:border-primary/50 cursor-pointer">
                         <option value=""><?php echo __('all_categories'); ?></option>
@@ -1284,6 +1276,24 @@ html:not(.dark) .text-red-500 {
                     </form>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- End Day Modal -->
+<div id="end-day-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 hidden">
+    <div class="bg-dark-surface rounded-xl p-8 max-w-4xl w-full max-h-screen overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-bold text-white"><?php echo __('day_summary_title'); ?></h2>
+        </div>
+
+        <div id="day-summary" class="text-white">
+            <!-- بيانات الملخص -->
+            <div id="summary-data"></div>
+        </div>
+
+        <div class="flex justify-end mt-4">
+            <button id="close-summary" class="bg-primary hover:bg-primary-hover text-white font-bold py-2 px-4 rounded"><?php echo __('close'); ?></button>
         </div>
     </div>
 </div>
@@ -3657,24 +3667,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    async function checkBusinessDayStatusForPOS() {
-        try {
-            const response = await fetch('api.php?action=get_business_day_status');
-            const result = await response.json();
-            if (result.success && result.data.status === 'closed') {
-                document.getElementById('business-day-notification').classList.remove('hidden');
-                document.getElementById('checkout-btn').disabled = true;
-                document.getElementById('checkout-btn').classList.add('opacity-50', 'cursor-not-allowed');
-                
-                const bannerBtn = document.getElementById('start-day-banner-btn');
-                if (bannerBtn) {
-                    bannerBtn.addEventListener('click', handleStartDayPOS);
-                }
-            }
-        } catch (error) {
-            console.error('Error checking business day status:', error);
-        }
-    }
 
     // Event listeners for thermal invoice modal
     closeThermalInvoiceModal.addEventListener('click', () => {
@@ -3703,7 +3695,138 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    checkBusinessDayStatusForPOS();
+    async function checkBusinessDayStatus() {
+        const response = await fetch('api.php?action=get_business_day_status');
+        const result = await response.json();
+
+        if (result.success) {
+            updateBusinessDayUI(result.data);
+            if (result.data.status === 'closed') {
+                document.getElementById('business-day-notification').classList.remove('hidden');
+                document.getElementById('checkout-btn').disabled = true;
+                document.getElementById('checkout-btn').classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                document.getElementById('business-day-notification').classList.add('hidden');
+                document.getElementById('checkout-btn').disabled = false;
+                document.getElementById('checkout-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+    }
+
+    function updateBusinessDayUI(data) {
+        const businessDayControls = document.getElementById('business-day-controls');
+        const userRole = '<?php echo $_SESSION['role']; ?>';
+        const allowedRoles = ['admin', 'manager', 'cashier'];
+
+        if (!allowedRoles.includes(userRole)) {
+            businessDayControls.innerHTML = '';
+            return;
+        }
+
+        if (data.status === 'open') {
+            businessDayControls.innerHTML = `
+                <button id="end-day-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded text-sm whitespace-nowrap">
+                    ${window.__('end_day_btn')}
+                </button>`;
+            document.getElementById('end-day-btn').addEventListener('click', handleEndDay);
+        } else {
+            businessDayControls.innerHTML = `
+                <button id="start-day-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded text-sm shadow-lg whitespace-nowrap">
+                    <span class="flex items-center gap-1">
+                        <span class="material-icons-round text-sm">play_circle</span>
+                        ${window.__('start_business_day_btn')}
+                    </span>
+                </button>`;
+            document.getElementById('start-day-btn').addEventListener('click', handleStartDayPOS);
+        }
+    }
+
+    async function handleEndDay() {
+        const lang = document.documentElement.lang || 'ar';
+        const dir = lang === 'ar' ? 'rtl' : 'ltr';
+        const alignClass = lang === 'ar' ? 'text-right' : 'text-left';
+
+        const confirmed = await Swal.fire({
+            title: window.__('confirm_end_day_title'),
+            html: `<div class="${alignClass}" dir="${dir}">` +
+                '<p class="text-lg font-bold mb-2 text-white">' + window.__('important_warning') + '</p>' +
+                '<p class="mb-4 text-white">' + window.__('confirm_end_day_msg') + '</p>' +
+                '<p class="text-sm text-yellow-300">' + window.__('end_day_irreversible_warning') + '</p>' +
+                '</div>',
+            icon: 'warning',
+            iconColor: '#F59E0B',
+            background: '#1F2937',
+            color: '#ffffff',
+            showCancelButton: true,
+            confirmButtonColor: '#EF4444',
+            cancelButtonColor: '#4B5563',
+            confirmButtonText: window.__('yes_close_it'),
+            cancelButtonText: window.__('cancel'),
+            reverseButtons: true,
+            focusCancel: true,
+            customClass: {
+                confirmButton: 'px-6 py-2 rounded-lg font-bold',
+                cancelButton: 'px-6 py-2 rounded-lg font-bold',
+                popup: 'border border-white/10 shadow-xl rounded-2xl',
+                title: 'text-white'
+            }
+        });
+
+        if (confirmed.isConfirmed) {
+            try {
+                showLoading(window.__('processing'));
+                const response = await fetch('api.php?action=end_day', { method: 'POST' });
+                const result = await response.json();
+                hideLoading();
+
+                if (result.success) {
+                    const summary = result.data.summary;
+                    document.getElementById('summary-data').innerHTML = `
+                        <div class="space-y-3">
+                            <p class="text-start"><strong class="text-green-400">${window.__('total_sales')}:</strong> ${summary.total_sales.toFixed(2)} ${currency}</p>
+                            <p class="text-start"><strong class="text-red-400">${window.__('total_refunds')}:</strong> -${summary.total_refunds.toFixed(2)} ${currency}</p>
+                            <p class="text-start"><strong class="text-blue-400">${window.__('opening_balance')}:</strong> ${summary.opening_balance.toFixed(2)} ${currency}</p>
+                            <p class="text-start"><strong class="text-orange-500">${window.__('drawer_expenses')}:</strong> -${summary.drawer_expenses.toFixed(2)} ${currency}</p>
+                            <p class="text-start"><strong class="text-yellow-400">${window.__('expected_closing_balance')}:</strong> ${summary.closing_balance.toFixed(2)} ${currency}</p>
+                            <hr class="border-gray-600 my-3">
+                            <p class="text-start"><strong class="text-red-400">${window.__('total_cogs')}:</strong> ${summary.total_cogs.toFixed(2)} ${currency}</p>
+                            <p class="text-start"><strong class="text-orange-500">${window.__('total_expenses_all')}:</strong> ${summary.total_expenses.toFixed(2)} ${currency}</p>
+                            <p class="text-start text-xl font-bold mt-4 text-green-400">${window.__('net_profit')}: ${summary.total_profit.toFixed(2)} ${currency}</p>
+                        </div>
+                    `;
+                    document.getElementById('end-day-modal').classList.remove('hidden');
+                    checkBusinessDayStatus();
+
+                    Swal.fire({
+                        title: window.__('action_success'),
+                        text: window.__('action_success'),
+                        icon: 'success',
+                        confirmButtonColor: '#10b981',
+                        confirmButtonText: window.__('ok')
+                    });
+                } else {
+                    throw new Error(result.message || window.__('action_failed'));
+                }
+            } catch (error) {
+                hideLoading();
+                console.error('Error details:', error);
+                Swal.fire({
+                    title: window.__('toast_error'),
+                    text: error.message || window.__('unexpected_error'),
+                    icon: 'error',
+                    confirmButtonColor: '#ef4444',
+                    confirmButtonText: window.__('ok')
+                });
+            }
+        }
+    }
+
+    document.getElementById('close-summary').addEventListener('click', () => {
+        document.getElementById('end-day-modal').classList.add('hidden');
+        location.reload();
+    });
+
+    checkBusinessDayStatus();
     checkHolidayStatus();
 });
 </script>

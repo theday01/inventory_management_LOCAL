@@ -30,7 +30,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $notif_stmt->close();
 
             $stmt->close();
-            header("location: reports.php");
+            header("location: pos.php");
             exit;
         } else {
             $login_err = __('invalid_password');
