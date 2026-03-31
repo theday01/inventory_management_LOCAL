@@ -1,28 +1,17 @@
 <?php
 // Database connection details
-$servername = "127.0.0.1";
-$username = "root";
-$password = "";
-$dbname = "smart_shop";
+$servername = "sql210.byetcluster.com";
+$username = "b24_41136349";
+$password = "SHOP123456789SHOP";
+$dbname = "b24_41136349_shop";
 
-// Connect to MySQL server without specifying a database
-$conn = new mysqli($servername, $username, $password);
+// Connect directly to the database
+$conn = new mysqli($servername, $username, $password, $dbname);
 
 // Check connection
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
-
-// Create database if it doesn't exist
-$sql_create_db = "CREATE DATABASE IF NOT EXISTS $dbname CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
-if ($conn->query($sql_create_db) === TRUE) {
-    echo "Database '$dbname' created successfully or already exists.<br>";
-} else {
-    die("Error creating database: " . $conn->error);
-}
-
-// Select the database
-$conn->select_db($dbname);
 
 // Set charset
 $conn->set_charset("utf8mb4");
