@@ -1,9 +1,9 @@
 <?php
 session_start();
 
-// إذا كان المستخدم مسجل دخول، يذهب للوحة التحكم
+// إذا كان المستخدم مسجل دخول، يذهب لصفحة الكاشير
 if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
-    header("Location: reports.php");
+    header("Location: pos.php");
     exit();
 }
 
