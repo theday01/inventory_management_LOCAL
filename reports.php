@@ -3442,6 +3442,12 @@ $top_debtors_result = $conn->query($sql_top_debtors);
 
             <!-- Actions -->
             <div class="flex flex-col sm:flex-row gap-4 mt-8 pt-6 border-t border-white/10">
+                <?php if ($_SESSION['role'] === 'admin'): ?>
+                <button id="welcome-demo" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-purple-600/30 flex items-center justify-center gap-2">
+                    <span class="material-icons-round">auto_fix_high</span>
+                    <?php echo __('activate_demo_mode'); ?>
+                </button>
+                <?php endif; ?>
                 <button id="welcome-close" class="flex-1 bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-700 hover:to-gray-800 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-gray-600/30 flex items-center justify-center gap-2">
                     <span class="material-icons-round">check_circle</span>
                     <?php echo __('welcome_later_btn'); ?>
@@ -3506,9 +3512,47 @@ $top_debtors_result = $conn->query($sql_top_debtors);
 document.addEventListener('DOMContentLoaded', function() {
     const welcomeModal = document.getElementById('welcome-modal');
     const welcomeClose = document.getElementById('welcome-close');
+    const welcomeDemo = document.getElementById('welcome-demo');
     const deviceTouchBtn = document.getElementById('device-touch');
     const deviceDesktopBtn = document.getElementById('device-desktop');
     const deviceFeedback = document.getElementById('device-feedback');
+
+    if (welcomeDemo) {
+        welcomeDemo.addEventListener('click', function() {
+            Swal.fire({
+                title: window.__('demo_mode_confirm_title'),
+                text: window.__('demo_mode_confirm_text'),
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#9333ea',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: window.__('confirm'),
+                cancelButtonText: window.__('cancel')
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    showLoadingOverlay(window.__('demo_mode_loading'));
+                    fetch('api.php?action=activate_demo_mode', {
+                        method: 'POST'
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        hideLoadingOverlay();
+                        if (data.success) {
+                            welcomeModal.style.display = 'none';
+                            location.reload();
+                        } else {
+                            Swal.fire(window.__('error'), data.message || 'Failed', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        hideLoadingOverlay();
+                        console.error('Error:', error);
+                        Swal.fire(window.__('error'), 'Network error', 'error');
+                    });
+                }
+            });
+        });
+    }
 
     // Close modal and update first_login
     welcomeClose.addEventListener('click', function() {

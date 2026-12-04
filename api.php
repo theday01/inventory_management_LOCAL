@@ -231,6 +231,9 @@ switch ($action) {
     case 'update_first_login':
         updateFirstLogin($conn);
         break;
+    case 'activate_demo_mode':
+        activateDemoMode($conn);
+        break;
     case 'updateSetting':
         updateSetting($conn);
         break;
@@ -1502,6 +1505,24 @@ function bulkUpdateProducts($conn) {
         echo json_encode(['success' => false, 'message' => __('bulk_update_fail')]);
     }
     $stmt->close();
+}
+
+function activateDemoMode($conn) {
+    if (!isset($_SESSION['id']) || $_SESSION['role'] !== 'admin') {
+        echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+        exit;
+    }
+
+    // Mark as first login done
+    $user_id = $_SESSION['id'];
+    $conn->query("UPDATE users SET first_login = 1 WHERE id = $user_id");
+
+    // Include test data generation script
+    ob_start();
+    include 'test_data_full.php';
+    ob_end_clean();
+
+    echo json_encode(['success' => true]);
 }
 
 function toggleHolidayActive($conn) {
